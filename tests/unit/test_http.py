@@ -165,7 +165,7 @@ def test_build_headers_has_token_and_no_authorization() -> None:
     headers = build_headers("secret-token")
     assert headers["Content-Type"] == "application/json"
     assert headers["Accept"] == "application/json"
-    assert headers["User-Agent"] == "kubios-runalyze/0.1.0"
+    assert headers["User-Agent"] == "kubios-runalyze/0.1.1"
     assert headers["token"] == "secret-token"
     assert "Authorization" not in headers
 

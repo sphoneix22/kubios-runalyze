@@ -185,6 +185,15 @@ def test_spec_table_is_resolved_to_local_and_utc_instants(
     assert moment.warnings == ()
 
 
+def test_single_digit_day_with_a_two_digit_month_is_resolved() -> None:
+    clock = phone_clock(datetime(2026, 12, 5, 15, 0, tzinfo=ROME))
+
+    moment = resolve_history_row("Thu 3.12. 08:44", "December 2026", clock)
+
+    assert moment.measured_at == "2026-12-03T08:44:00+01:00"
+    assert moment.utc == datetime(2026, 12, 3, 7, 44, tzinfo=UTC)
+
+
 def test_history_words_and_month_are_case_insensitive() -> None:
     clock = phone_clock(datetime(2026, 12, 1, 9, 0, tzinfo=ROME))
 
@@ -450,6 +459,7 @@ def test_hr_carrier_rejects_a_timestamp_without_offset() -> None:
         ("Sun 29.11.", "Sun 29.11."),
         ("Tue 1.12. 06:55", "Tue 1.12."),
         ("Tue 1.12.", "Tue 1.12."),
+        ("Thu 3.12. 08:44", "Thu 3.12."),
     ],
 )
 def test_detail_header_matches_the_detail_screen_title(

@@ -66,11 +66,23 @@ pip install .
 ```
 
 Both `kubios-runalyze` and `python -m kubios_runalyze` run the same command.
+From an uninstalled checkout, set `PYTHONPATH=src` so `python -m` uses this
+source instead of an older installed package.
+
 Check the installation without touching a phone or a token:
 
 ```bash
 kubios-runalyze --version
 kubios-runalyze --help
+python3 -c 'import kubios_runalyze.datetime_rules as m; print(m.__file__)'
+```
+
+To update an existing installation after pulling a fix, force a reinstall:
+
+```bash
+pipx install --force .
+# or
+python3 -m pip install --user --force-reinstall .
 ```
 
 For development:

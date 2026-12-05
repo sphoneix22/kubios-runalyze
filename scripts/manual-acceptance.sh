@@ -213,12 +213,12 @@ if [[ -z "$PYTHON" ]]; then
   printf 'python3 is required.\n' >&2
   exit 1
 fi
-# Prefer the checkout's virtualenv so the acceptance tests the code in this
-# repository, not an older pipx/global install that happens to be on PATH.
+# Always test this checkout.  A stale pipx/global kubios-runalyze on PATH
+# would silently test older code than the repository being accepted, and the
+# error message alone cannot tell the two versions apart.
+export PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
 if [[ -x "$REPO/.venv/bin/kubios-runalyze" ]]; then
   TOOL_CMD=("$REPO/.venv/bin/kubios-runalyze")
-elif command -v kubios-runalyze >/dev/null 2>&1; then
-  TOOL_CMD=(kubios-runalyze)
 else
   TOOL_CMD=("$PYTHON" -m kubios_runalyze)
 fi
@@ -554,6 +554,7 @@ if ! "${TOOL_CMD[@]}" --version >/dev/null 2>&1; then
   exit 1
 fi
 record "Tool" "$("${TOOL_CMD[@]}" --version 2>&1 | head -1)"
+record "Tool source" "$("$PYTHON" -c 'import kubios_runalyze; print(kubios_runalyze.__file__)' 2>&1)"
 record "Platform-Tools" "$(adb version 2>&1 | head -1)"
 adb start-server >/dev/null 2>&1 || true
 

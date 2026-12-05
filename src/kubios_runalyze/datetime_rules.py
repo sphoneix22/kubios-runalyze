@@ -250,7 +250,7 @@ def resolve_history_row(
         if dated is None:
             raise DateTimeFormatError(
                 f"unrecognised History label {label!r}; expected "
-                "'Today HH:MM', 'Yesterday HH:MM' or 'DDD DD.MM. HH:MM'"
+                "'Today HH:MM', 'Yesterday HH:MM' or 'DDD D.M. HH:MM'"
             )
         weekday = _WEEKDAYS.get(dated["weekday"].lower())
         if weekday is None:
