@@ -387,7 +387,7 @@ def _detail_scroll_frame(include_bubble: bool) -> str:
         '<hierarchy rotation="0">'
         '<node class="android.widget.FrameLayout" package="com.kubioshrvapp" '
         'bounds="[0,0][720,1610]">'
-        '<node class="android.widget.ImageButton" content-desc="Torna indietro" '
+        '<node class="android.widget.ImageButton" content-desc="Back" '
         'package="com.kubioshrvapp" clickable="true" bounds="[0,80][96,176]" />'
         '<node text="RESULT" class="android.widget.TextView" '
         'package="com.kubioshrvapp" bounds="[96,80][300,176]" />'
@@ -439,7 +439,7 @@ def test_image_button_back_fixture_has_no_content_desc() -> None:
         load(VERSIONS[0], "detail_today_imageonly_back.xml")
     )
 
-    assert "Torna indietro" not in load(
+    assert "Back" not in load(
         VERSIONS[0], "detail_today_imageonly_back.xml"
     )
     back = selectors.find_back_button(document)

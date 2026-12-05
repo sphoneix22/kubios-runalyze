@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# Python e ambiente di sviluppo
+# Python and development environment
 # ---------------------------------------------------------------------------
 __pycache__/
 *.py[cod]
@@ -27,7 +27,7 @@ coverage.xml
 htmlcov/
 
 # ---------------------------------------------------------------------------
-# Segreti e configurazione locale
+# Secrets and local configuration
 # ---------------------------------------------------------------------------
 .env
 .env.*
@@ -49,10 +49,10 @@ secrets/
 !*.local.example.*
 
 # ---------------------------------------------------------------------------
-# Dati personali, dump UI e output del tool
+# Personal data, UI dumps and tool output
 # ---------------------------------------------------------------------------
-# Il CSV e i dump contengono misure HRV personali: restano fuori dal repo.
-# Le eccezioni coprono solo fixture e documentazione esplicitamente versionate.
+# The CSV and dumps contain personal HRV measurements: they stay out of the repo.
+# The exceptions cover only explicitly versioned fixtures and documentation.
 *.csv
 !tests/fixtures/**/*.csv
 !docs/**/*.csv
@@ -68,7 +68,7 @@ adbkey.pub
 .android/
 
 # ---------------------------------------------------------------------------
-# Stato locale e cache
+# Local state and cache
 # ---------------------------------------------------------------------------
 state.json
 *.state.json
@@ -81,7 +81,7 @@ state.json
 *.tmp
 
 # ---------------------------------------------------------------------------
-# OS e editor
+# OS and editors
 # ---------------------------------------------------------------------------
 .DS_Store
 .DS_Store?
@@ -99,7 +99,7 @@ desktop.ini
 .fleet/
 
 # ---------------------------------------------------------------------------
-# Configurazioni locali dell'agente
+# Local agent configuration
 # ---------------------------------------------------------------------------
 .aws/
 .codex/

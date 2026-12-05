@@ -747,8 +747,8 @@ class KubiosReader:
         back = selectors.find_back_button(document)
         if back is None:
             raise PhoneError(
-                "the detail back button ('Torna indietro' or top-left "
-                "ImageButton) was not found; the Kubios UI may have changed"
+                "the detail back button (top-left ImageButton) was not found; "
+                "the Kubios UI may have changed"
             )
         self._tap(back)
         document = self._dump("history-after-detail")

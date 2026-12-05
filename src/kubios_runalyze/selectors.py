@@ -488,11 +488,8 @@ def detail_header(document: UiDocument) -> str | None:
 
 
 def find_back_button(document: UiDocument) -> UiNode | None:
-    for node in document.nodes:
-        if _normalise_label(node.content_desc) == "torna indietro":
-            target = document.clickable_target(node)
-            if target is not None:
-                return target
+    # Match the top-left ImageButton structurally so this works in every app
+    # language; the content-desc is localized and must not be hardcoded.
     image_buttons = [
         node
         for node in document.nodes

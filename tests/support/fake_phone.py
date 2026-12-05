@@ -676,7 +676,7 @@ class FakePhone:
             frame,
             cls="android.widget.ImageButton",
             bounds=BACK_BUTTON_BOUNDS,
-            content_desc="Torna indietro",
+            content_desc="Back",
             clickable=True,
         )
         make_node(
@@ -769,7 +769,7 @@ class FakePhone:
             frame,
             cls="android.widget.ImageButton",
             bounds=BACK_BUTTON_BOUNDS,
-            content_desc="Torna indietro",
+            content_desc="Back",
             clickable=True,
         )
         scroll = make_node(

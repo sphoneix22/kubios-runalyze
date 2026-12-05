@@ -264,7 +264,7 @@ fail_check() {
 }
 pass_fail() {
   local key="$1" prompt="$2"
-  if confirm "$prompt"; then record "$key" "pass"; else fail_check "$key" "verifica manuale fallita"; fi
+  if confirm "$prompt"; then record "$key" "pass"; else fail_check "$key" "manual check failed"; fi
 }
 skip_check() {
   record "$1" "skipped — $2"
@@ -291,11 +291,11 @@ run_expect() {
   if [[ "$rc" -eq "$expected" ]]; then
     LAST_RUN_EXPECT_OK=1
     record "$label exit" "pass (exit $rc)"
-    say "✓ $label: exit $rc (atteso)"
+    say "✓ $label: exit $rc (expected)"
   else
     LAST_RUN_EXPECT_OK=0
     fail_check "$label exit" "expected $expected, got $rc (log: $LOGS/$label.log)"
-    warn "✗ $label: exit $rc (atteso $expected); log: $LOGS/$label.log"
+    warn "✗ $label: exit $rc (expected $expected); log: $LOGS/$label.log"
   fi
   return 0
 }
@@ -336,15 +336,15 @@ try:
     with open(path, newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
 except FileNotFoundError:
-    print("CSV non creato.")
+    print("CSV not created.")
     raise SystemExit(0)
-print(f"Righe nel CSV: {len(rows)}")
+print(f"CSV rows: {len(rows)}")
 for index, row in enumerate(rows[:6], 1):
-    print(f"\nRiga {index}")
+    print(f"\nRow {index}")
     for column in columns:
         print(f"  {column}: {row.get(column, '')}")
 if len(rows) > 6:
-    print(f"\n... altre {len(rows) - 6} righe")
+    print(f"\n... {len(rows) - 6} more rows")
 PY
 }
 show_age_fields() {
@@ -411,7 +411,7 @@ with open(path, newline="", encoding="utf-8") as handle:
     header = list(reader.fieldnames or [])
     rows = list(reader)
 if not header:
-    raise SystemExit("CSV senza intestazione")
+    raise SystemExit("CSV has no header")
 row = {column: "" for column in header}
 row.update({
     "measured_at": f"{date}T06:55:00+01:00",
@@ -423,7 +423,7 @@ row.update({
 with open(path, "a", newline="", encoding="utf-8") as handle:
     writer = csv.DictWriter(handle, fieldnames=header, lineterminator="\n")
     writer.writerow(row)
-print(f"Riga di prova aggiunta per {date}.")
+print(f"Test row added for {date}.")
 PY
 }
 mark_smoke_rows_done() {
@@ -483,7 +483,7 @@ with open(state_path, "w", encoding="utf-8") as handle:
         indent=2,
     )
     handle.write("\n")
-print(f"Stato di prova preparato: {len(measurements)} misure marcate come già presenti.")
+print(f"Test state prepared: {len(measurements)} measurements marked as already present.")
 PY
 }
 drop_test_state() {
@@ -495,7 +495,7 @@ try:
     with open(path, encoding="utf-8") as handle:
         document = json.load(handle)
 except FileNotFoundError:
-    print("Stato non creato.")
+    print("State not created.")
     raise SystemExit(0)
 key = datetime.fromisoformat(f"{date}T06:55:00+01:00").astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 document.setdefault("last_device", None)
@@ -503,7 +503,7 @@ document.get("measurements", {}).pop(key, None)
 with open(path, "w", encoding="utf-8") as handle:
     json.dump(document, handle, indent=2)
     handle.write("\n")
-print(f"Entry di stato rimossa per {key}.")
+print(f"State entry removed for {key}.")
 PY
 }
 show_test_state() {
@@ -515,12 +515,12 @@ try:
     with open(path, encoding="utf-8") as handle:
         document = json.load(handle)
 except FileNotFoundError:
-    print("Stato non creato.")
+    print("State not created.")
     raise SystemExit(0)
 key = datetime.fromisoformat(f"{date}T06:55:00+01:00").astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 entry = document.get("measurements", {}).get(key)
 if entry is None:
-    print(f"Nessuna entry per {key}.")
+    print(f"No entry for {key}.")
 else:
     for endpoint in ("hrv", "hr"):
         state = entry.get(endpoint) or {}
@@ -536,21 +536,21 @@ else
 fi
 printf -- '- **Date:** %s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" >> "$RESULTS_FILE"
 
-banner "kubios-runalyze · accettazione manuale"
+banner "kubios-runalyze · manual acceptance"
 
-stage "Preflight: ADB, telefono e versioni"
-say "Directory di lavoro: $RUN_DIR"
-say "CSV di questo run: $CSV"
-say "Scorciatoia stabile: $LATEST_LINK"
-say "Non registrerò serial, token o valori di salute. Solo modello, versioni e fuso del telefono."
+stage "Preflight: ADB, phone and versions"
+say "Working directory: $RUN_DIR"
+say "CSV for this run: $CSV"
+say "Stable shortcut: $LATEST_LINK"
+say "I will not record serials, tokens or health values. Only model, versions and phone timezone."
 if ! command -v adb >/dev/null 2>&1; then
-  fail_check "Preflight" "adb non trovato nel PATH"
-  warn "Installa Android Platform-Tools e riprova."
+  fail_check "Preflight" "adb not found on PATH"
+  warn "Install Android Platform-Tools and retry."
   exit 1
 fi
 if ! "${TOOL_CMD[@]}" --version >/dev/null 2>&1; then
-  fail_check "Preflight" "kubios-runalyze non eseguibile"
-  warn "Installa il pacchetto o attiva il venv del repo."
+  fail_check "Preflight" "kubios-runalyze is not executable"
+  warn "Install the package or activate the repository venv."
   exit 1
 fi
 record "Tool" "$("${TOOL_CMD[@]}" --version 2>&1 | head -1)"
@@ -567,25 +567,25 @@ for attempt in 1 2 3; do
     if [[ "$state" == "device" ]]; then READY+=("$serial"); fi
   done < <(adb devices -l | tr -d '\r' | sed -n '2,$p')
   if (( ${#READY[@]} > 0 )); then break; fi
-  warn "Nessun dispositivo ADB in stato 'device' (tentativo $attempt/3)."
+  warn "No ADB device in 'device' state (attempt $attempt/3)."
   adb devices -l || true
-  say "Sblocca il telefono, abilita il debug USB/wireless e autorizza il computer."
-  pause "Premi Invio per riprovare."
+  say "Unlock the phone, enable USB/wireless debugging and authorize this computer."
+  pause "Press Enter to retry."
 done
 if (( ${#READY[@]} == 0 )); then
-  fail_check "Preflight" "nessun dispositivo ADB pronto"
+  fail_check "Preflight" "no ready ADB device"
   exit 1
 fi
 if (( ${#READY[@]} > 1 )); then
-  say "Dispositivi pronti:"
+  say "Ready devices:"
   for candidate in "${READY[@]}"; do say "  - $candidate"; done
-  ask SERIAL "Serial da usare:"
+  ask SERIAL "Serial to use:"
   found=0
   for candidate in "${READY[@]}"; do
     if [[ "$candidate" == "$SERIAL" ]]; then found=1; fi
   done
   if (( found == 0 )); then
-    fail_check "Preflight" "serial non presente tra i dispositivi pronti"
+    fail_check "Preflight" "serial is not one of the ready devices"
     exit 1
   fi
 else
@@ -595,104 +595,104 @@ ADB=(adb -s "$SERIAL")
 record "Phone model" "$("${ADB[@]}" shell getprop ro.product.model 2>/dev/null | tr -d '\r')"
 record "Android" "$("${ADB[@]}" shell getprop ro.build.version.release 2>/dev/null | tr -d '\r')"
 KUBIOS_INFO="$("${ADB[@]}" shell dumpsys package com.kubioshrvapp 2>/dev/null | grep -E 'versionName=|versionCode=' | head -2 | tr -d '\r' || true)"
-record "Kubios" "${KUBIOS_INFO:-non installata o sconosciuta}"
+record "Kubios" "${KUBIOS_INFO:-not installed or unknown}"
 record "Phone timezone" "$("${ADB[@]}" shell getprop persist.sys.timezone 2>/dev/null | tr -d '\r')"
 record "Desktop" "$(uname -srm) / $("$PYTHON" --version 2>&1)"
-if [[ -z "${TESTER:-}" ]]; then ask TESTER "Tester (nome o iniziali):"; fi
+if [[ -z "${TESTER:-}" ]]; then ask TESTER "Tester (name or initials):"; fi
 record "Tester" "${TESTER:-unknown}"
-say "Serial e token non compaiono nel file dei risultati."
-pause "Verifica che Kubios sia installata e loggata. Poi premi Invio."
+say "Serials and tokens do not appear in the results file."
+pause "Check that Kubios is installed and logged in. Then press Enter."
 
 if [[ "${RESUME_B2:-0}" == "1" || "${RESUME_SMOKE:-0}" == "1" || "${RESUME_RUNALYZE:-0}" == "1" ]]; then
   _STAGE_INDEX=3  # stage 1 ran, 2-3 are skipped
-  record "Resume" "stage 2-3 saltati; CSV/stato ripresi da RUN_DIR se presente"
+  record "Resume" "stages 2-3 skipped; CSV/state reused from RUN_DIR if present"
 else
 # ── Stage 2: first preview run ────────────────────────────────────────────
-stage "Primo run in anteprima (CSV e stato temporanei)"
-say "Eseguo il tool senza --send. Non legge il token e non scrive lo stato."
+stage "First preview run (temporary CSV and state)"
+say "Running the tool without --send. It does not read the token or write state."
 say "CSV: $CSV"
-warn "Tieni il telefono sbloccato e Kubios in primo piano."
+warn "Keep the phone unlocked and Kubios in the foreground."
 run_expect 0 "first-preview" --csv "$CSV" --state "$STATE" --verbose
 if [[ -f "$CSV" ]]; then
   record "CSV rows" "$(csv_count "$CSV")"
   show_csv "$CSV"
 else
-  fail_check "CSV" "il file non è stato creato"
+  fail_check "CSV" "the file was not created"
 fi
-say "Nel log devono comparire Device, Phone clock, Phone clock after scan e la versione Kubios:"
+say "The log must show Device, Phone clock, Phone clock after scan and the Kubios version:"
 grep -E "Device:|Phone clock|Kubios HRV" "$LOGS/first-preview.log" || true
-pass_fail "B1.0" "Il serial usato dal tool è lo stesso dispositivo pronto, con trasporto corretto?"
-pass_fail "B2.3" "Kubios è stata avviata da zero e la lettura è arrivata a History → Readiness?"
-pass_fail "B2.6" "La versione Kubios compare nel log?"
-pass_fail "B3.1" "Sono state lette solo le misure daily, quante ne mostra il filtro attivo?"
+pass_fail "B1.0" "Is the serial used by the tool the same ready device, with the correct transport?"
+pass_fail "B2.3" "Was Kubios cold-started and did the read reach History → Readiness?"
+pass_fail "B2.6" "Does the Kubios version appear in the log?"
+pass_fail "B3.1" "Were only the daily measurements read, as many as the active filter shows?"
 
 # ── Stage 3: CSV field verification ──────────────────────────────────────
-stage "Verifica dei campi nel CSV"
-say "Guarda la tabella stampata qui sopra nello stage 2 (oppure apri $CSV)."
-say "Nell'app: History → Readiness, poi tocca una riga per aprire RESULT."
-say "Scorri il dettaglio fino in fondo: HR/RMSSD sono in RESTING HRV; qualità e umore in fondo."
-say "I valori possono contenere dati di salute: non vengono scritti nei risultati."
-pass_fail "B4.1" "Tutti i campi attesi sono presenti, con la precisione mostrata dall'app?"
-pass_fail "B4.6" "PNS/SNS esportano il valore del fumetto e non lo 0 di riferimento?"
-pass_fail "B4.8" "readiness_category non ha la barra o lo spazio finali?"
-pass_fail "B4.5" "Se l'età cronologica è '-' o 'Set your chronol. age', la cella è vuota e non è in unread_fields?"
-pass_fail "A1" "Le misure con una faccia selezionata hanno mood_text non vuoto; quella senza selezione ha mood_text vuoto?"
-pass_fail "B4.7" "Il '00 bpm' della Home non è mai usato come heart_rate_bpm?"
-if confirm "C'è una misura con un campo opzionale assente?"; then
-  pass_fail "B4.2" "Il campo mancante è elencato in unread_fields e la riga è comunque scritta?"
+stage "CSV field verification"
+say "Look at the table printed above in stage 2 (or open $CSV)."
+say "In the app: History → Readiness, then tap a row to open RESULT."
+say "Scroll the detail to the bottom: HR/RMSSD are under RESTING HRV; quality and mood at the bottom."
+say "Values may contain health data: they are not written to the results."
+pass_fail "B4.1" "Are all expected fields present, with the precision shown by the app?"
+pass_fail "B4.6" "Do PNS/SNS export the bubble value rather than the reference 0?"
+pass_fail "B4.8" "Is readiness_category free of the trailing slash or space?"
+pass_fail "B4.5" "If chronological age is '-' or 'Set your chronol. age', is the cell empty and not in unread_fields?"
+pass_fail "A1" "Do measurements with a selected face have non-empty mood_text; does the one with no selection have empty mood_text?"
+pass_fail "B4.7" "Is the Home '00 bpm' never used as heart_rate_bpm?"
+if confirm "Is there a measurement with a missing optional field?"; then
+  pass_fail "B4.2" "Is the missing field listed in unread_fields and the row still written?"
 else
-  skip_check "B4.2" "nessun campo opzionale assente disponibile"
+  skip_check "B4.2" "no missing optional field available"
 fi
-record "B4.9" "pass — i valori sono letti da nodi di testo, nessun OCR nel codice"
+record "B4.9" "pass — values are read from text nodes; no OCR in the code"
 fi
 
 if [[ "${RESUME_SMOKE:-0}" != "1" ]]; then
 if [[ "${RESUME_RUNALYZE:-0}" == "1" ]]; then
   _STAGE_INDEX=6  # stage 1 ran, stages 2-6 are skipped
-  record "Resume" "stage 7: stage 2-6 saltati"
+  record "Resume" "stage 7: stages 2-6 skipped"
 fi
 if [[ "${RESUME_RUNALYZE:-0}" != "1" ]]; then
 
 # ── Stage 4: screen, keyguard and foreground ─────────────────────────────
-stage "Schermo e keyguard (B2.1/B2.2)"
-say "Sono due verifiche opposte, non la stessa cosa:"
-say "  B2.1: schermo spento, keyguard NON attivo → il tool si riaccende e continua."
-say "  B2.2: telefono bloccato → il tool NON avvia Kubios e si ferma con 3."
+stage "Screen and keyguard (B2.1/B2.2)"
+say "These are two opposite checks, not the same thing:"
+say "  B2.1: screen off, keyguard NOT active → the tool wakes it and continues."
+say "  B2.2: phone locked → the tool does NOT start Kubios and exits 3."
 if [[ "${SKIP_B21:-0}" == "1" ]]; then
   PHONE_LOCKS=1
-  skip_check "B2.1" "saltato con SKIP_B21=1"
-elif confirm "Il telefono mostra il keyguard (PIN/pattern) quando spegni lo schermo?"; then
+  skip_check "B2.1" "skipped with SKIP_B21=1"
+elif confirm "Does the phone show the keyguard (PIN/pattern) when you turn the screen off?"; then
   PHONE_LOCKS=1
-  skip_check "B2.1" "il telefono si blocca allo spegnimento; B2.2 copre il keyguard"
+  skip_check "B2.1" "the phone locks on screen-off; B2.2 covers the keyguard"
 else
   PHONE_LOCKS=0
-  pause "B2.1: spegni lo schermo con il tasto power, senza PIN/pattern. Premi Invio."
+  pause "B2.1: turn the screen off with the power button, without PIN/pattern. Press Enter."
   run_expect 0 "wake" --csv "$CSV" --state "$STATE"
 fi
-say "B2.2: ora blocca il telefono con il tasto power."
-say "Questa è la verifica del keyguard: il tool deve uscire con 3, non aprire Kubios."
-warn "Vedrai 'phone is locked (keyguard active)': è il risultato ATTESO, non un errore del wizard."
-pause "Telefono bloccato. Premi Invio."
+say "B2.2: now lock the phone with the power button."
+say "This is the keyguard check: the tool must exit 3, not start Kubios."
+warn "You will see 'phone is locked (keyguard active)': this is the EXPECTED result, not a wizard error."
+pause "Phone locked. Press Enter."
 BEFORE="$(mtime "$CSV")"
 set +e
 run_tool "keyguard" --csv "$CSV" --state "$STATE" --verbose
 KEYGUARD_RC=$?
 set -e
 if [[ "$KEYGUARD_RC" -eq 3 ]]; then
-  say "✓ B2.2: il tool si è fermato con 3 prima di aprire Kubios, come doveva."
+  say "✓ B2.2: the tool exited 3 before starting Kubios, as expected."
   record "keyguard exit" "pass (exit 3)"
 else
   fail_check "keyguard exit" "expected 3, got $KEYGUARD_RC (log: $LOGS/keyguard.log)"
-  warn "✗ B2.2: il tool non ha rilevato il keyguard. Controlla che il telefono fosse davvero bloccato e lo schermo acceso."
+  warn "✗ B2.2: the tool did not detect the keyguard. Check that the phone was actually locked and the screen on."
 fi
 AFTER="$(mtime "$CSV")"
 if [[ "$BEFORE" == "$AFTER" ]]; then
-  record "B2.2 no write" "pass — il CSV non è stato modificato"
+  record "B2.2 no write" "pass — the CSV was not modified"
 else
-  fail_check "B2.2 no write" "il CSV è cambiato durante l'errore keyguard"
+  fail_check "B2.2 no write" "the CSV changed during the keyguard error"
 fi
-pause "Sblocca il telefono e premi Invio."
-if confirm "Eseguire B2.4 (foreground)? Il tool parte e dopo 1 s porto la Home in primo piano."; then
+pause "Unlock the phone and press Enter."
+if confirm "Run B2.4 (foreground)? The tool starts and after 1 s I bring Home to the foreground."; then
   ( sleep 1; "${ADB[@]}" shell input keyevent KEYCODE_HOME >/dev/null 2>&1 ) &
   HOME_PID=$!
   set +e
@@ -703,97 +703,97 @@ if confirm "Eseguire B2.4 (foreground)? Il tool parte e dopo 1 s porto la Home i
   if [[ "$FOREGROUND_RC" -eq 3 ]]; then
     record "B2.4" "pass (exit 3)"
   elif [[ "$FOREGROUND_RC" -eq 0 ]]; then
-    record "B2.4" "inconclusive — la Home non ha fatto in tempo a coprire l'app"
+    record "B2.4" "inconclusive — Home did not have time to cover the app"
   else
-    fail_check "B2.4" "exit inatteso $FOREGROUND_RC"
+    fail_check "B2.4" "unexpected exit $FOREGROUND_RC"
   fi
 else
-  skip_check "B2.4" "verifica di timing non eseguita"
+  skip_check "B2.4" "timing check not run"
 fi
-skip_check "B2.5" "app mancante/non avviabile: prova distruttiva, coperta dai test automatici"
+skip_check "B2.5" "missing/non-startable app: destructive check, covered by automated tests"
 
 # ── Stage 5: daily filter and full history ────────────────────────────────
-stage "Filtro daily e --all-measurements"
-say "B3.2: apri History → Readiness e SPEGNI a mano 'Daily measurements only'."
-pause "Filtro spento. Premi Invio."
+stage "Daily filter and --all-measurements"
+say "B3.2: open History → Readiness and turn OFF 'Daily measurements only' by hand."
+pause "Filter off. Press Enter."
 run_expect 0 "filter-off" --csv "$CSV" --state "$STATE"
-pause "Guarda di nuovo il filtro nell'app."
-pass_fail "B3.2" "Il filtro è rimasto spento dopo il run (ripristinato)?"
-say "B3.3: eseguo --all-measurements su CSV/stato separati."
+pause "Look at the filter in the app again."
+pass_fail "B3.2" "Did the filter stay off after the run (restored)?"
+say "B3.3: running --all-measurements on separate CSV/state."
 run_expect 0 "all-measurements" --csv "$ALL_CSV" --state "$ALL_STATE" --all-measurements
 DAILY_COUNT="$(csv_count "$CSV")"
 ALL_COUNT="$(csv_count "$ALL_CSV")"
 record "Rows daily/all" "$DAILY_COUNT / $ALL_COUNT"
 if (( ALL_COUNT >= DAILY_COUNT )); then
-  pass_fail "B3.3" "Le misure extra sono presenti nel CSV completo (righe $ALL_COUNT contro $DAILY_COUNT)?"
+  pass_fail "B3.3" "Are the extra measurements present in the full CSV ($ALL_COUNT rows vs $DAILY_COUNT)?"
 else
-  fail_check "B3.3" "il CSV completo ha meno righe del daily ($ALL_COUNT < $DAILY_COUNT)"
+  fail_check "B3.3" "the full CSV has fewer rows than daily ($ALL_COUNT < $DAILY_COUNT)"
 fi
-skip_check "B3.4/B3.5/B3.6" "storico lungo, viewport ridotto e nodi al bordo: coperti da fixture; con poche misure resta il limite accettato B6.1"
-record "B3.5" "pass — LF/HF, qualità e umore sono stati letti nel dettaglio (nessun OCR)"
-record "B3.7/B3.8" "pass — selettori per struttura/ordine; pulsanti senza testo non usati"
+skip_check "B3.4/B3.5/B3.6" "long history, reduced viewport and edge nodes: covered by fixtures; with few measurements the accepted limit B6.1 remains"
+record "B3.5" "pass — LF/HF, quality and mood were read from the detail (no OCR)"
+record "B3.7/B3.8" "pass — selectors by structure/order; buttons without text not used"
 
 # ── Stage 6: clock and timezone ───────────────────────────────────────────
-stage "Orologio e fuso del telefono"
+stage "Phone clock and timezone"
 grep -E "Phone clock" "$LOGS/first-preview.log" || true
-record "B5.1" "pass — clock e zona loggati prima e dopo la scansione"
-if confirm "Eseguire A2 (cambio fuso)? Modifica temporaneamente il fuso del telefono."; then
+record "B5.1" "pass — clock and zone logged before and after the scan"
+if confirm "Run A2 (timezone change)? This temporarily changes the phone timezone."; then
   ORIGINAL_ZONE="$("${ADB[@]}" shell getprop persist.sys.timezone | tr -d '\r')"
   ORIGINAL_OFFSET="$("${ADB[@]}" shell date +%z | tr -d '\r')"
   record "A2 original zone/offset" "$ORIGINAL_ZONE / $ORIGINAL_OFFSET"
-  ask ORIGINAL_LABEL "Etichetta originale di una misura nota (es. Today 06:55):"
-  say "Ora cambia il fuso a Europe/London nelle impostazioni del telefono."
-  warn "La modifica può influenzare altre app. Ripristina subito dopo la verifica."
-  pause "Fuso cambiato. Premi Invio."
+  ask ORIGINAL_LABEL "Original label of a known measurement (e.g. Today 06:55):"
+  say "Now change the timezone to Europe/London in the phone settings."
+  warn "The change may affect other apps. Restore it immediately after the check."
+  pause "Timezone changed. Press Enter."
   CHANGED_ZONE="$("${ADB[@]}" shell getprop persist.sys.timezone | tr -d '\r')"
   CHANGED_OFFSET="$("${ADB[@]}" shell date +%z | tr -d '\r')"
   record "A2 changed zone/offset" "$CHANGED_ZONE / $CHANGED_OFFSET"
   "${ADB[@]}" shell am force-stop com.kubioshrvapp >/dev/null 2>&1 || true
-  say "Riapri Kubios, History → Readiness e leggi la stessa misura."
-  ask CHANGED_LABEL "Nuova etichetta della stessa misura:"
-  say "Ora ripristina il fuso originale ($ORIGINAL_ZONE)."
-  pause "Fuso ripristinato. Premi Invio."
+  say "Reopen Kubios, History → Readiness and read the same measurement."
+  ask CHANGED_LABEL "New label of the same measurement:"
+  say "Now restore the original timezone ($ORIGINAL_ZONE)."
+  pause "Timezone restored. Press Enter."
   for _attempt in 1 2 3; do
     RESTORED_ZONE="$("${ADB[@]}" shell getprop persist.sys.timezone | tr -d '\r')"
     if [[ "$RESTORED_ZONE" == "$ORIGINAL_ZONE" ]]; then break; fi
-    warn "Fuso attuale $RESTORED_ZONE, atteso $ORIGINAL_ZONE."
-    pause "Ripristina il fuso e premi Invio."
+    warn "Current timezone $RESTORED_ZONE, expected $ORIGINAL_ZONE."
+    pause "Restore the timezone and press Enter."
   done
-  ask RESTORED_LABEL "Etichetta dopo il ripristino:"
+  ask RESTORED_LABEL "Label after restoring:"
   record "A2 labels" "$ORIGINAL_LABEL → $CHANGED_LABEL → $RESTORED_LABEL"
-  pass_fail "A2" "L'etichetta si è spostata dell'offset atteso e l'istante assoluto è rimasto uguale?"
+  pass_fail "A2" "Did the label shift by the expected offset while the absolute instant stayed the same?"
 else
-  skip_check "A2" "cambio fuso non eseguito"
+  skip_check "A2" "timezone change not run"
 fi
-skip_check "B5.3" "skew desktop > 5 minuti: prova invasiva, coperta dai test automatici"
-skip_check "B5.4/B5.5" "misura a mezzanotte e cambio data/zona durante la scansione: non inducibili in sicurezza"
+skip_check "B5.3" "desktop skew > 5 minutes: invasive check, covered by automated tests"
+skip_check "B5.4/B5.5" "midnight measurement and date/zone change during the scan: cannot be induced safely"
 
 fi  # end stages 4-6 unless RESUME_RUNALYZE
 
 # ── Stage 7: Runalyze token ───────────────────────────────────────────────
-stage "Token Runalyze e permessi"
+stage "Runalyze token and permissions"
 TOKEN_FILE="${RUNALYZE_TOKEN_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/hrv/runalyze-token}"
 TOKEN_VALUE=""
 TOKEN_SOURCE=""
 if [[ -n "${RUNALYZE_TOKEN:-}" ]]; then
   TOKEN_VALUE="$RUNALYZE_TOKEN"
   TOKEN_SOURCE="RUNALYZE_TOKEN"
-  say "Uso RUNALYZE_TOKEN già impostato; non lo stampo."
+  say "Using the already-set RUNALYZE_TOKEN; not printing it."
 elif [[ -s "$TOKEN_FILE" ]]; then
   TOKEN_VALUE="$(<"$TOKEN_FILE")"
   TOKEN_SOURCE="file $TOKEN_FILE"
-  say "Uso il token file esistente: $TOKEN_FILE"
+  say "Using the existing token file: $TOKEN_FILE"
   MODE="$(file_mode "$TOKEN_FILE" 2>/dev/null || printf 'unknown')"
   if [[ "$MODE" != "600" ]]; then
-    warn "Permessi attuali: $MODE (atteso 600)."
-    if confirm "Correggo i permessi a 0600?"; then chmod 600 "$TOKEN_FILE"; else
-      fail_check "C1.1" "token file non privato"
+    warn "Current permissions: $MODE (expected 600)."
+    if confirm "Fix the permissions to 0600?"; then chmod 600 "$TOKEN_FILE"; else
+      fail_check "C1.1" "token file is not private"
     fi
   fi
 else
-  ask_secret TOKEN_VALUE "Incolla il token Runalyze (input nascosto):"
+  ask_secret TOKEN_VALUE "Paste the Runalyze token (hidden input):"
   if [[ -z "$TOKEN_VALUE" ]]; then
-    fail_check "C1.1" "token non configurato"
+    fail_check "C1.1" "token not configured"
   else
     TOKEN_DIR="$(dirname "$TOKEN_FILE")"
     DEFAULT_TOKEN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hrv"
@@ -802,8 +802,8 @@ else
         mkdir -p "$TOKEN_DIR"
         chmod 700 "$TOKEN_DIR"
       else
-        warn "La directory del token non esiste e non viene creata: $TOKEN_DIR"
-        fail_check "C1.1" "directory del token esplicito mancante"
+        warn "The token directory does not exist and will not be created: $TOKEN_DIR"
+        fail_check "C1.1" "explicit token directory missing"
         TOKEN_VALUE=""
       fi
     fi
@@ -811,12 +811,12 @@ else
       (umask 077; printf '%s\n' "$TOKEN_VALUE" > "$TOKEN_FILE")
       chmod 600 "$TOKEN_FILE"
       TOKEN_SOURCE="file $TOKEN_FILE"
-      say "Token salvato in $TOKEN_FILE con permessi 0600."
+      say "Token saved to $TOKEN_FILE with permissions 0600."
     fi
   fi
 fi
 if [[ -n "$TOKEN_VALUE" ]]; then
-  record "C1.1 token source" "$TOKEN_SOURCE (valore non registrato)"
+  record "C1.1 token source" "$TOKEN_SOURCE (value not recorded)"
   BAD_TOKEN="$RUN_DIR/bad-token"
   printf '%s\n' "$TOKEN_VALUE" > "$BAD_TOKEN"
   chmod 644 "$BAD_TOKEN"
@@ -827,17 +827,17 @@ if [[ -n "$TOKEN_VALUE" ]]; then
   TOKEN_BAD_RC=$?
   set -e
   rm -f "$BAD_TOKEN"
-  if [[ "$TOKEN_BAD_RC" -eq 2 ]]; then record "C1.3" "pass (exit 2)"; else fail_check "C1.3" "exit $TOKEN_BAD_RC, atteso 2"; fi
+  if [[ "$TOKEN_BAD_RC" -eq 2 ]]; then record "C1.3" "pass (exit 2)"; else fail_check "C1.3" "exit $TOKEN_BAD_RC, expected 2"; fi
   set +e
   env -u RUNALYZE_TOKEN RUNALYZE_TOKEN_FILE="$RUN_DIR/missing-token" "${TOOL_CMD[@]}" --send \
     --csv "$RUN_DIR/token-missing.csv" --state "$RUN_DIR/token-missing.json" \
     >"$LOGS/token-missing.log" 2>&1
   TOKEN_MISSING_RC=$?
   set -e
-  if [[ "$TOKEN_MISSING_RC" -eq 2 ]]; then record "C1.4" "pass (exit 2)"; else fail_check "C1.4" "exit $TOKEN_MISSING_RC, atteso 2"; fi
+  if [[ "$TOKEN_MISSING_RC" -eq 2 ]]; then record "C1.4" "pass (exit 2)"; else fail_check "C1.4" "exit $TOKEN_MISSING_RC, expected 2"; fi
   grep -E "chmod 600|token" "$LOGS/token-bad.log" | head -2 || true
 else
-  skip_check "C1.3/C1.4" "token assente"
+  skip_check "C1.3/C1.4" "token absent"
 fi
 
 fi  # end stages 4-7 unless RESUME_SMOKE
@@ -854,15 +854,15 @@ if [[ "${RESUME_SMOKE:-0}" == "1" ]]; then
   else
     TOKEN_VALUE=""
     TOKEN_SOURCE=""
-    warn "Token Runalyze non trovato: gli stage 9 e 11 falliranno. Imposta RUNALYZE_TOKEN o $TOKEN_FILE."
+    warn "Runalyze token not found: stages 9 and 11 will fail. Set RUNALYZE_TOKEN or $TOKEN_FILE."
   fi
-  record "Resume" "stage 8: stage 2-7 saltati; token letto da ${TOKEN_SOURCE:-nessuna fonte}"
+  record "Resume" "stage 8: stages 2-7 skipped; token read from ${TOKEN_SOURCE:-no source}"
 fi
 
 # ── Stage 8: smoke preparation ────────────────────────────────────────────
-stage "Preparazione smoke Runalyze su copie temporanee"
-say "Preparo un CSV smoke con le misure attuali e uno stato che le marca come già presenti."
-say "Poi aggiungo UNA riga inventata: verranno inviati solo i suoi due endpoint."
+stage "Runalyze smoke preparation on temporary copies"
+say "Preparing a smoke CSV with the current measurements and a state that marks them as already present."
+say "Then I add ONE invented row: only its two endpoints will be sent."
 # The refresh is a preview: it does not need the old smoke ledger. Removing it
 # avoids reusing a stale or invalid file from a previous resumed run, and every
 # row is marked done below anyway.
@@ -872,81 +872,81 @@ if [[ "$LAST_RUN_EXPECT_OK" == "1" ]]; then
   SMOKE_READY=0
   TEST_DATE="${TEST_DATE:-$(choose_test_date)}"
   if [[ -n "$TEST_DATE_EXPLICIT" && "$(date_in_smoke_csv "$TEST_DATE")" == "yes" ]]; then
-    fail_check "Smoke test date" "$TEST_DATE ha già una misura reale; l'HR smoke verrebbe saltato"
-    skip_check "Smoke CSV rows" "data smoke non libera; nessuna riga di prova preparata"
-    warn "La data $TEST_DATE ha già una misura daily: scegli una data libera con TEST_DATE=YYYY-MM-DD."
+    fail_check "Smoke test date" "$TEST_DATE already has a real measurement; the smoke HR would be skipped"
+    skip_check "Smoke CSV rows" "smoke date is not free; no test row prepared"
+    warn "Date $TEST_DATE already has a daily measurement: choose a free date with TEST_DATE=YYYY-MM-DD."
   else
     SMOKE_READY=1
     mark_smoke_rows_done
     record "Smoke test date" "$TEST_DATE"
     record "Smoke CSV rows" "$(csv_count "$SMOKE_CSV")"
-    say "Ultima misura reale del CSV smoke (controllo campi età e indici):"
+    say "Last real measurement in the smoke CSV (age and index fields check):"
     show_age_fields "$SMOKE_CSV"
     append_test_row "$TEST_DATE"
-    say "Riga di prova: $TEST_DATE 06:55, readiness 60, RMSSD 40, HR 70 (valori inventati)."
-    say "Stato: tutte le altre misure sono già presenti, quindi non verranno inviate."
-    warn "Verifica nella UI Runalyze che $TEST_DATE non abbia già voci HRV/HR."
-    pause "Controlla e premi Invio per continuare."
+    say "Test row: $TEST_DATE 06:55, readiness 60, RMSSD 40, HR 70 (invented values)."
+    say "State: all other measurements are already present, so they will not be sent."
+    warn "Check in the Runalyze UI that $TEST_DATE has no existing HRV/HR entries."
+    pause "Check and press Enter to continue."
   fi
 else
   SMOKE_READY=0
-  skip_check "Smoke test date" "smoke-refresh non riuscito; nessuna riga di prova preparata"
-  skip_check "Smoke CSV rows" "smoke-refresh non riuscito; nessuna riga di prova preparata"
-  warn "smoke-refresh non riuscito: salto invio smoke e duplicato. Log: $LOGS/smoke-refresh.log"
+  skip_check "Smoke test date" "smoke-refresh failed; no test row prepared"
+  skip_check "Smoke CSV rows" "smoke-refresh failed; no test row prepared"
+  warn "smoke-refresh failed: skipping smoke send and duplicate. Log: $LOGS/smoke-refresh.log"
 fi
 
 # ── Stage 9: smoke send and UI ────────────────────────────────────────────
-stage "Invio smoke e verifica UI"
+stage "Smoke send and UI verification"
 if [[ "$SMOKE_READY" == "1" ]]; then
-  say "Eseguo --send con il CSV/stato smoke. Il tool può riscansionare il telefono,"
-  say "ma le misure già presenti nello stato non vengono reinviate."
+  say "Running --send with the smoke CSV/state. The tool may rescan the phone,"
+  say "but measurements already present in the state are not resent."
   run_expect 0 "smoke-send" --csv "$SMOKE_CSV" --state "$SMOKE_STATE" --send --verbose
   show_test_state "$TEST_DATE"
   if [[ -n "$TOKEN_VALUE" ]] && grep -Fq -- "$TOKEN_VALUE" "$LOGS/smoke-send.log"; then
-    fail_check "C1.2" "il token compare nel log"
+    fail_check "C1.2" "the token appears in the log"
   else
-    record "C1.2" "pass — token assente da stdout/stderr"
+    record "C1.2" "pass — token absent from stdout/stderr"
   fi
   open_url "https://runalyze.com/"
-  step "Apri Health → HRV e cerca $TEST_DATE: deve esserci una voce 06:55, RMSSD 40 ms, tipo awake, source API."
-  step "Apri Health → Resting heart rate e cerca $TEST_DATE: deve esserci una voce 06:55, 70 bpm."
-  pass_fail "C3.1/C3.2" "HRV e HR hanno restituito 201 e lo stato è sent per entrambi?"
-  pass_fail "C3.3/C3.4" "Nella UI data, ora, valore, tipo awake e source API corrispondono?"
-  pass_fail "C3.5" "C'è esattamente una voce HRV e una HR per la data di prova?"
+  step "Open Health → HRV and look for $TEST_DATE: there must be one entry at 06:55, RMSSD 40 ms, type awake, source API."
+  step "Open Health → Resting heart rate and look for $TEST_DATE: there must be one entry at 06:55, 70 bpm."
+  pass_fail "C3.1/C3.2" "Did HRV and HR return 201 and is the state sent for both?"
+  pass_fail "C3.3/C3.4" "In the UI, do date, time, value, type awake and source API match?"
+  pass_fail "C3.5" "Is there exactly one HRV and one HR entry for the test date?"
 else
-  skip_check "C3.1/C3.2" "smoke-refresh non riuscito; nessun invio eseguito"
-  skip_check "C3.3/C3.4" "smoke-refresh non riuscito; nessun invio eseguito"
-  skip_check "C3.5" "smoke-refresh non riuscito; nessun invio eseguito"
+  skip_check "C3.1/C3.2" "smoke-refresh failed; no send performed"
+  skip_check "C3.3/C3.4" "smoke-refresh failed; no send performed"
+  skip_check "C3.5" "smoke-refresh failed; no send performed"
 fi
 
 # ── Stage 10: duplicate ───────────────────────────────────────────────────
-stage "Duplicato 422 e non sovrascrittura"
+stage "Duplicate 422 and no overwrite"
 if [[ "$SMOKE_READY" == "1" ]]; then
-  say "Rimuovo dal solo stato smoke le entry della riga di prova, non tutto lo stato."
+  say "Removing only the test row entries from the smoke state, not the whole state."
   drop_test_state "$TEST_DATE"
   run_expect 0 "smoke-duplicate" --csv "$SMOKE_CSV" --state "$SMOKE_STATE" --send --verbose
   show_test_state "$TEST_DATE"
   grep -Ei "duplicate|already_present|already present" "$LOGS/smoke-duplicate.log" | head -4 || true
-  record "C4.1" "pass — solo le entry della riga di prova sono state rimosse"
-  pass_fail "C4.2" "Il secondo invio ha riportato already_present/422 e non è stato ritentato?"
+  record "C4.1" "pass — only the test row entries were removed"
+  pass_fail "C4.2" "Did the second send report already_present/422 without retrying?"
   open_url "https://runalyze.com/"
-  pass_fail "C4.3" "La UI mostra ancora una sola voce per metrica, con il valore invariato?"
+  pass_fail "C4.3" "Does the UI still show one entry per metric, with the value unchanged?"
 else
-  skip_check "C4.1" "smoke-refresh non riuscito; nessuna entry di prova preparata"
-  skip_check "C4.2" "smoke-refresh non riuscito; nessun duplicato da verificare"
-  skip_check "C4.3" "smoke-refresh non riuscito; nessuna entry di prova inviata"
+  skip_check "C4.1" "smoke-refresh failed; no test entry prepared"
+  skip_check "C4.2" "smoke-refresh failed; no duplicate to verify"
+  skip_check "C4.3" "smoke-refresh failed; no test entry sent"
 fi
 
 # ── Stage 11: A3 same-day HR experiment ──────────────────────────────────
-stage "A3: HR stessa data, ora diversa"
-say "Questa prova crea DUE voci HR su una data passata e va pulita a mano."
-say "Serve un token valido e una data senza voci HR esistenti."
+stage "A3: HR same date, different hour"
+say "This check creates TWO HR entries on a past date and must be cleaned up by hand."
+say "A valid token and a date with no existing HR entries are required."
 if [[ -z "$TOKEN_VALUE" ]]; then
-  skip_check "A3" "token assente"
-elif confirm "Eseguire A3 adesso?"; then
+  skip_check "A3" "token absent"
+elif confirm "Run A3 now?"; then
   A3_DATE="${A3_DATE:-$(choose_test_date "$TEST_DATE")}"
   record "A3 test date" "$A3_DATE"
-  warn "La data $A3_DATE deve essere libera da voci HR su Runalyze."
+  warn "Date $A3_DATE must have no HR entries on Runalyze."
   set +e
   TEST_DATE="$A3_DATE" RUNALYZE_TOKEN="$TOKEN_VALUE" "$PYTHON" - <<'PY' 2>&1 | tee "$LOGS/a3.log"
 import json
@@ -1001,49 +1001,49 @@ PY
   grep -E "^06:55|^09:30|network error|hint:" "$LOGS/a3.log" || true
   if [[ "$A3_RC" -eq 0 ]]; then
     open_url "https://runalyze.com/"
-    step "Apri Health → Resting heart rate e conta le voci per $A3_DATE."
-    pass_fail "A3" "Ci sono due voci (06:55 e 09:30) come il 2 dicembre 2026?"
+    step "Open Health → Resting heart rate and count the entries for $A3_DATE."
+    pass_fail "A3" "Are there two entries (06:55 and 09:30) as on 2 December 2026?"
   else
-    fail_check "A3" "script esperimento fallito (exit $A3_RC; log: $LOGS/a3.log)"
-    skip_check "A3 verifica manuale" "script esperimento fallito"
+    fail_check "A3" "experiment script failed (exit $A3_RC; log: $LOGS/a3.log)"
+    skip_check "A3 manual check" "experiment script failed"
   fi
-  warn "Elimina ORA entrambe le voci A3 dalla UI di Runalyze."
-  pause "Voci A3 eliminate. Premi Invio."
-  pass_fail "A3 cleanup" "Le due voci A3 non sono più visibili nella UI?"
+  warn "Delete BOTH A3 entries from the Runalyze UI NOW."
+  pause "A3 entries deleted. Press Enter."
+  pass_fail "A3 cleanup" "Are both A3 entries no longer visible in the UI?"
 else
-  skip_check "A3" "esperimento non eseguito"
+  skip_check "A3" "experiment not run"
 fi
 
 # ── Stage 12: cleanup and results ─────────────────────────────────────────
-stage "Cleanup e risultati"
+stage "Cleanup and results"
 if [[ "$SMOKE_READY" == "1" ]]; then
-  say "Elimina dalla UI Runalyze eventuali voci residue della riga smoke ($TEST_DATE)."
-  pause "Voci smoke eliminate. Premi Invio."
-  pass_fail "C6.1/C6.2" "Le voci smoke HRV e HR non sono più visibili nella UI?"
+  say "Delete any remaining smoke row entries from the Runalyze UI ($TEST_DATE)."
+  pause "Smoke entries deleted. Press Enter."
+  pass_fail "C6.1/C6.2" "Are the smoke HRV and HR entries no longer visible in the UI?"
 else
-  skip_check "C6.1/C6.2" "nessuna voce smoke inviata in questo run"
+  skip_check "C6.1/C6.2" "no smoke entry sent in this run"
 fi
-if confirm "Eliminare i CSV/stato temporanei e i log (contengono dati di salute)?"; then
+if confirm "Delete the temporary CSV/state and logs (they contain health data)?"; then
   rm -f "$CSV" "$STATE" "$SMOKE_CSV" "$SMOKE_STATE" "$ALL_CSV" "$ALL_STATE" \
     "$RUN_DIR/token-bad.csv" "$RUN_DIR/token-bad.json" \
     "$RUN_DIR/token-missing.csv" "$RUN_DIR/token-missing.json"
   rm -f "$LOGS"/*.log
-  record "C6.3" "pass — CSV/stato/log temporanei eliminati"
+  record "C6.3" "pass — temporary CSV/state/logs deleted"
 else
-  skip_check "C6.3" "file temporanei lasciati in $RUN_DIR"
+  skip_check "C6.3" "temporary files left in $RUN_DIR"
 fi
 chmod 600 "$RESULTS_FILE" 2>/dev/null || true
 
 _clear
-printf '\n%s%s  ✓ Accettazione manuale conclusa%s\n\n' "$BOLD" "$GREEN" "$RESET"
+printf '\n%s%s  ✓ Manual acceptance complete%s\n\n' "$BOLD" "$GREEN" "$RESET"
 if (( ${#FAILED[@]} )); then
-  warn "Verifiche fallite (${#FAILED[@]}): ${FAILED[*]}"
-  note "Apri il file degli esiti e incolla il blocco nel ticket 10, senza serial/token/valori."
+  warn "Failed checks (${#FAILED[@]}): ${FAILED[*]}"
+  note "Open the results file and paste the block into ticket 10, without serials/tokens/values."
 else
-  note "Nessuna verifica fallita. Incolla il blocco degli esiti nel ticket 10."
+  note "No failed checks. Paste the results block into ticket 10."
 fi
-say "Esiti: $RESULTS_FILE"
-say "Il token file non viene eliminato: $TOKEN_FILE"
+say "Results: $RESULTS_FILE"
+say "The token file is not deleted: $TOKEN_FILE"
 }
 
 run_wizard "$@"; exit
