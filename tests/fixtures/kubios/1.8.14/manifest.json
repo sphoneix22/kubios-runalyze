@@ -1,0 +1,12 @@
+{
+  "app_version": "1.8.14",
+  "version_code": "1000001",
+  "android": "15",
+  "resolution": "720x1610",
+  "density_dpi": 272,
+  "locale": "en-US with Italian back button",
+  "timezone": "Europe/Rome",
+  "captured_at": "2026-12-01T21:02:03+01:00",
+  "device": "synthetic fixture",
+  "notes": "Invented values. Structure mirrors the verified Kubios 1.8.14 hierarchy; no real account, serial, measurement or mood data."
+}

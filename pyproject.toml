@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kubios-runalyze"
+dynamic = ["version"]
+description = "Read Kubios HRV Readiness measurements from Android and send RMSSD/resting heart rate to Runalyze."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+uiautomator2 = ["uiautomator2>=3"]
+
+[project.scripts]
+kubios-runalyze = "kubios_runalyze.cli:run"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "kubios_runalyze.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"

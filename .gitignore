@@ -1,0 +1,114 @@
+# ---------------------------------------------------------------------------
+# Python e ambiente di sviluppo
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+build/
+dist/
+*.egg-info/
+.eggs/
+.installed.cfg
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# ---------------------------------------------------------------------------
+# Segreti e configurazione locale
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+.runalyze-token
+runalyze-token
+runalyze_token
+credentials*.json
+service_account*.json
+secrets/
+*.local
+*.local.*
+!*.local.example
+!*.local.example.*
+
+# ---------------------------------------------------------------------------
+# Dati personali, dump UI e output del tool
+# ---------------------------------------------------------------------------
+# Il CSV e i dump contengono misure HRV personali: restano fuori dal repo.
+# Le eccezioni coprono solo fixture e documentazione esplicitamente versionate.
+*.csv
+!tests/fixtures/**/*.csv
+!docs/**/*.csv
+/dumps/
+/exports/
+/output/
+/out/
+/measurements/
+*.dump.xml
+!tests/fixtures/**/*.dump.xml
+adbkey
+adbkey.pub
+.android/
+
+# ---------------------------------------------------------------------------
+# Stato locale e cache
+# ---------------------------------------------------------------------------
+state.json
+*.state.json
+!tests/fixtures/**/state.json
+!tests/fixtures/**/*.state.json
+/state/
+/cache/
+.cache/
+*.log
+*.tmp
+
+# ---------------------------------------------------------------------------
+# OS e editor
+# ---------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.fleet/
+
+# ---------------------------------------------------------------------------
+# Configurazioni locali dell'agente
+# ---------------------------------------------------------------------------
+.aws/
+.codex/
+.agents/
+
+# ---------------------------------------------------------------------------
+# Internal planning and agent working memory (kept out of the published repo)
+# ---------------------------------------------------------------------------
+.scratch/
+docs/wayfinder/
+docs/agents/
+AGENTS.md
