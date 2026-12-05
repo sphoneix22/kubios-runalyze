@@ -93,6 +93,34 @@ def test_version_and_help_exit_zero_without_phone(tmp_path: Path) -> None:
     assert calls == []
 
 
+def test_where_prints_the_running_package_path_without_phone(
+    tmp_path: Path,
+) -> None:
+    calls: list[str] = []
+
+    def phone_factory() -> FakePhone:
+        calls.append("phone")
+        raise AssertionError("the phone must not be used")
+
+    stdout = StringIO()
+    stderr = StringIO()
+    code = cli.main(
+        ["--where"],
+        env=make_env(tmp_path),
+        stdout=stdout,
+        stderr=stderr,
+        phone_factory=phone_factory,
+        now=lambda: NOW,
+    )
+
+    printed = stdout.getvalue().strip()
+    assert code == 0
+    assert Path(printed).name == "kubios_runalyze"
+    assert (Path(printed) / "__init__.py").is_file()
+    assert stderr.getvalue() == ""
+    assert calls == []
+
+
 def test_help_mentions_flags_defaults_and_exit_codes(tmp_path: Path) -> None:
     stdout = StringIO()
     code = cli.main(

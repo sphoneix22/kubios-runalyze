@@ -73,17 +73,13 @@ Check the installation without touching a phone or a token:
 
 ```bash
 kubios-runalyze --version
+kubios-runalyze --where
 kubios-runalyze --help
-python3 -c 'import kubios_runalyze.datetime_rules as m; print(m.__file__)'
 ```
 
-To update an existing installation after pulling a fix, force a reinstall:
-
-```bash
-pipx install --force .
-# or
-python3 -m pip install --user --force-reinstall .
-```
+`--where` prints the package directory that will actually run. It must be
+inside this checkout (or its virtualenv); otherwise an older copy is still
+installed. See [Upgrading](#upgrading) for update commands.
 
 For development:
 
@@ -96,6 +92,35 @@ python -m pytest
 
 The test suite is fully offline: it uses synthetic UI dumps, a fake phone and a
 fake HTTP transport, and never needs ADB, network access or a real token.
+
+## Upgrading
+
+Cloning or pulling this repository does **not** update an installed copy of the
+command. Use the same installer that created it, from the new checkout:
+
+| Installed with | Upgrade command |
+| --- | --- |
+| pipx | `pipx install --force .` |
+| `pip install --user` | `python3 -m pip install --user --force-reinstall .` |
+| a virtual environment | `pip install --force-reinstall .` (with the venv active) |
+| editable install (`pip install -e .`) | `git pull` is enough |
+| no install (running from the checkout) | `PYTHONPATH=src python3 -m kubios_runalyze ...` |
+
+`pipx install .` without `--force` may leave an existing installation in place,
+and `pipx reinstall` can reuse the original source path. Prefer
+`pipx install --force .` from the new checkout.
+
+After upgrading, verify the copy that will run:
+
+```bash
+hash -r  # if your shell caches command paths
+kubios-runalyze --version
+kubios-runalyze --where
+```
+
+The version must match this checkout and `--where` must point at it. If the
+installed command still runs old code, bypass it with
+`PYTHONPATH=src python3 -m kubios_runalyze ...` until the reinstall is done.
 
 ## Phone prerequisites and wireless pairing
 

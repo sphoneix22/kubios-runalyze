@@ -184,6 +184,12 @@ def _build_parser(
         version=f"kubios-runalyze {__version__}",
         help="print the version and exit.",
     )
+    parser.add_argument(
+        "--where",
+        action="version",
+        version=str(Path(__file__).resolve().parent),
+        help="print the running package path and exit.",
+    )
     return parser
 
 

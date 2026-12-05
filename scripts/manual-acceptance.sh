@@ -554,7 +554,7 @@ if ! "${TOOL_CMD[@]}" --version >/dev/null 2>&1; then
   exit 1
 fi
 record "Tool" "$("${TOOL_CMD[@]}" --version 2>&1 | head -1)"
-record "Tool source" "$("$PYTHON" -c 'import kubios_runalyze; print(kubios_runalyze.__file__)' 2>&1)"
+record "Tool source" "$("${TOOL_CMD[@]}" --where 2>&1 | head -1)"
 record "Platform-Tools" "$(adb version 2>&1 | head -1)"
 adb start-server >/dev/null 2>&1 || true
 
